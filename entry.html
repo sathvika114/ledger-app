@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Add Entry - NSGD.acx</title>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --primary: #003b73;
+      --primary-dark: #002247;
+      --bg: #f4f6fb;
+      --card-bg: #ffffff;
+      --accent: #28a745;
+      --danger: #dc3545;
+      --text-main: #1f2933;
+      --text-muted: #6b7280;
+      --border-soft: #e2e8f0;
+      --shadow-soft: 0 12px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text-main);
+    }
+
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ========== SIDEBAR (same as dashboard) ========== */
+
+    .sidebar {
+      width: 230px;
+      background: #02172f;
+      color: #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      transition: width 0.2s ease;
+      z-index: 999;
+    }
+
+    .sidebar.collapsed {
+      width: 72px;
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      margin-bottom: 16px;
+    }
+
+    .sidebar-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .sidebar-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .sidebar-title {
+      font-weight: 700;
+      font-size: 17px;
+      white-space: nowrap;
+    }
+
+    .sidebar.collapsed .sidebar-title {
+      display: none;
+    }
+
+    .nav-group {
+      margin-top: 8px;
+      flex: 1;
+    }
+
+    .nav-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #9ca3af;
+      padding: 8px 10px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      margin: 2px 0;
+      border-radius: 8px;
+      text-decoration: none;
+      color: #e5e7eb;
+      font-size: 14px;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.1s;
+    }
+
+    .nav-item span.icon {
+      font-size: 18px;
+      width: 22px;
+      text-align: center;
+    }
+
+    .sidebar.collapsed .nav-item .label {
+      display: none;
+    }
+
+    .nav-item:hover {
+      background: rgba(148, 163, 184, 0.18);
+      transform: translateX(2px);
+    }
+
+    .nav-item.active {
+      background: linear-gradient(135deg, #2563eb, #0f172a);
+    }
+
+    .sidebar-footer {
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.35);
+      font-size: 11px;
+      color: #9ca3af;
+      text-align: center;
+    }
+
+    .sidebar.collapsed .sidebar-footer {
+      display: none;
+    }
+
+    /* ========== MAIN AREA (same layout) ========== */
+
+    .main {
+      margin-left: 230px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      transition: margin-left 0.2s ease;
+    }
+
+    .main.expanded {
+      margin-left: 72px;
+    }
+
+    .topbar {
+      height: 60px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sidebar-toggle {
+      background: none;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      color: var(--primary-dark);
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+
+    .sidebar-toggle:hover {
+      background: rgba(148, 163, 184, 0.18);
+    }
+
+    .top-title {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .top-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .tag-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #075985;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .content {
+      padding: 20px 26px 30px;
+    }
+
+    /* ========== FORM STYLING ========== */
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+      margin-top: 10px;
+    }
+
+    .form-section {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(226, 232, 240, 0.7);
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .section-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .form-field {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      font-size: 14px;
+    }
+
+    input[disabled] {
+      background: #f3f4f6;
+      color: #6b7280;
+    }
+
+    .form-footer {
+      margin-top: 18px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: white;
+    }
+
+    .btn-outline {
+      border: 1px solid var(--border-soft);
+      background: white;
+      color: var(--text-main);
+    }
+
+    .btn:hover {
+      opacity: 0.96;
+    }
+
+    @media (max-width: 768px) {
+      .main {
+        margin-left: 72px;
+      }
+      .main.expanded {
+        margin-left: 72px;
+      }
+      .sidebar {
+        width: 72px;
+      }
+      .sidebar.collapsed {
+        width: 72px;
+      }
+      .content {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ========== SIDEBAR (same as dashboard) ========== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <img src="assets/logo.png" alt="NSGD Logo">
+      </div>
+      <div class="sidebar-title">NSGD.acx</div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Main</div>
+      <a href="dashboard.html" class="nav-item">
+        <span class="icon">🏠</span>
+        <span class="label">Dashboard</span>
+      </a>
+      <a href="entry.html" class="nav-item active">
+        <span class="icon">➕</span>
+        <span class="label">Add Entry</span>
+      </a>
+      <a href="ledger.html" class="nav-item">
+        <span class="icon">📒</span>
+        <span class="label">Ledger</span>
+      </a>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Account</div>
+      <a href="login.html" class="nav-item">
+        <span class="icon">🚪</span>
+        <span class="label">Logout</span>
+      </a>
+    </div>
+
+    <div class="sidebar-footer">
+      NSGD.acx • Internal Tool
+    </div>
+  </aside>
+
+  <!-- ========== MAIN AREA ========== -->
+  <div class="main" id="main">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="top-left">
+        <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+        <div>
+          <div class="top-title">Add / Edit Entry</div>
+          <div class="top-subtitle">Manage customer ledger and agent details</div>
+        </div>
+      </div>
+      <div class="top-right">
+        <span class="tag-pill">NSGD Ledger Entry</span>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <div class="content">
+      <!-- Date + UID top line -->
+      <div class="form-grid" style="margin-bottom: 4px;">
+        <div class="form-section">
+          <div class="section-title">Entry Info</div>
+          <div class="section-sub">System generated date and unique ID</div>
+
+          <div class="form-field">
+            <label>Date</label>
+            <input type="text" id="date" disabled>
+          </div>
+
+          <div class="form-field">
+            <label>Unique ID</label>
+            <input type="text" id="uniqueID" disabled>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main sections -->
+      <div class="form-grid">
+
+        <!-- Customer -->
+        <div class="form-section">
+          <div class="section-title">Customer Details</div>
+          <div class="section-sub">Basic information about the customer</div>
+
+          <div class="form-field">
+            <label>Customer Name</label>
+            <input type="text" id="name">
+          </div>
+
+          <div class="form-field">
+            <label>Customer Contact</label>
+            <input type="text" id="contact">
+          </div>
+        </div>
+
+        <!-- Agent -->
+        <div class="form-section">
+          <div class="section-title">Agent Details</div>
+          <div class="section-sub">Person handling this customer</div>
+
+          <div class="form-field">
+            <label>Agent Name</label>
+            <input type="text" id="agent">
+          </div>
+
+          <div class="form-field">
+            <label>Agent Contact</label>
+            <input type="text" id="agentPhone">
+          </div>
+        </div>
+
+        <!-- Financial -->
+        <div class="form-section" style="grid-column: 1 / -1;">
+          <div class="section-title">Financial Details</div>
+          <div class="section-sub">
+            Amount already includes any discount.
+            <br>New payments will be added to history.
+          </div>
+
+          <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+            <div class="form-field">
+              <label>Total Amount</label>
+              <input type="number" id="amount" oninput="calc()">
+            </div>
+
+            <div class="form-field">
+              <label>Paid Now</label>
+              <input type="number" id="paid" oninput="calc()">
+            </div>
+
+            <div class="form-field">
+              <label>Payment Mode</label>
+              <select id="paymentMode">
+                <option>Cash</option>
+                <option>PhonePe</option>
+                <option>GooglePay</option>
+                <option>Cheque</option>
+                <option>Bank Transfer</option>
+                <option>Card Transaction</option>
+                <option>Other</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label>Expenditure</label>
+              <input type="number" id="expenditure" oninput="calc()">
+            </div>
+
+            <div class="form-field">
+              <label>Remaining Due</label>
+              <input type="text" id="due" disabled>
+            </div>
+
+            <div class="form-field">
+              <label>Profit</label>
+              <input type="text" id="balance" disabled>
+            </div>
+          </div>
+
+          <div class="form-footer">
+            <button class="btn btn-primary" onclick="save()">Save Entry</button>
+            <button class="btn btn-outline" onclick="window.location.href='dashboard.html'">Back to Dashboard</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const API = "https://ledger-backend-rl64.onrender.com";
+
+/* ============================================================
+   GLOBAL VARIABLES
+============================================================ */
+let originalEntry = null;
+let basePaid = 0;
+let baseExp = 0;
+
+/* ============================================================
+   SIDEBAR TOGGLE
+============================================================ */
+function toggleSidebar() {
+  const sidebar = document.getElementById("sidebar");
+  const main = document.getElementById("main");
+  sidebar.classList.toggle("collapsed");
+  main.classList.toggle("expanded");
+}
+
+/* ============================================================
+   HELPERS
+============================================================ */
+function formatToday() {
+  return new Date().toLocaleDateString("en-GB"); // DD/MM/YYYY
+}
+
+const params = new URLSearchParams(window.location.search);
+const uid = params.get("uid");
+
+/* ============================================================
+   AUTO CALC (Due & Profit)
+============================================================ */
+function calc() {
+  const amt = Number(document.getElementById("amount").value) || 0;
+  const paidNow = Number(document.getElementById("paid").value) || 0;
+  const expNow = Number(document.getElementById("expenditure").value) || 0;
+
+  const totalPaid = (basePaid || 0) + paidNow;
+  const totalExp = (baseExp || 0) + expNow;
+
+  document.getElementById("due").value = amt - totalPaid;
+  document.getElementById("balance").value = totalPaid - totalExp;
+}
+
+/* ============================================================
+   INITIALIZE FORM (EDIT OR NEW ENTRY)
+============================================================ */
+function initForm() {
+  if (uid) {
+    // ==================== EDIT MODE ====================
+    fetch(`${API}/get-entries`)
+      .then(res => res.json())
+      .then(data => {
+        const e = data.find(x => x.uniqueID === uid);
+
+        if (!e) return;
+
+        originalEntry = e;
+        basePaid = e.paid || 0;
+        baseExp = e.expenditure || 0;
+
+        document.getElementById("date").value = e.date || formatToday();
+        document.getElementById("uniqueID").value = e.uniqueID;
+        document.getElementById("name").value = e.name || "";
+        document.getElementById("contact").value = e.contact || "";
+        document.getElementById("agent").value = e.agent || "";
+        document.getElementById("agentPhone").value = e.agentPhone || "";
+        document.getElementById("amount").value = e.amount || 0;
+
+        document.getElementById("due").value = e.due;
+        document.getElementById("balance").value = e.balance;
+
+        document.getElementById("paid").value = "";
+        document.getElementById("expenditure").value = "";
+        document.getElementById("paymentMode").value = "Cash";
+      });
+  } else {
+    // ==================== NEW ENTRY ====================
+    document.getElementById("date").value = formatToday();
+    document.getElementById("uniqueID").value = "NSGD-" + Math.floor(10000 + Math.random() * 90000);
+    basePaid = 0;
+    baseExp = 0;
+    document.getElementById("paymentMode").value = "Cash";
+  }
+}
+
+/* ============================================================
+   SAVE ENTRY (MONGODB)
+============================================================ */
+function save() {
+  const amt = Number(document.getElementById("amount").value) || 0;
+  const paidNow = Number(document.getElementById("paid").value) || 0;
+  const expNow = Number(document.getElementById("expenditure").value) || 0;
+  const mode = document.getElementById("paymentMode").value || "Cash";
+
+  let payments = [];
+
+  // Previous payments (edit mode)
+  if (originalEntry?.payments?.length > 0) {
+    payments = [...originalEntry.payments];
+  } else if (originalEntry) {
+    if (originalEntry.paid > 0 || originalEntry.expenditure > 0) {
+      payments.push({
+        date: originalEntry.date,
+        paid: originalEntry.paid,
+        expenditure: originalEntry.expenditure,
+        mode: "Cash"
+      });
+    }
+  }
+
+  // New Payment (if any)
+  if (paidNow > 0 || expNow > 0) {
+    payments.push({
+      date: formatToday(),
+      paid: paidNow,
+      expenditure: expNow,
+      mode: mode
+    });
+  }
+
+  // Totals
+  let totalPaid = payments.reduce((s, p) => s + Number(p.paid || 0), 0);
+  let totalExp = payments.reduce((s, p) => s + Number(p.expenditure || 0), 0);
+
+  const entry = {
+    uniqueID: document.getElementById("uniqueID").value,
+    date: formatToday(),
+    name: document.getElementById("name").value,
+    contact: document.getElementById("contact").value,
+    agent: document.getElementById("agent").value,
+    agentPhone: document.getElementById("agentPhone").value,
+    amount: amt,
+    paid: totalPaid,
+    expenditure: totalExp,
+    due: amt - totalPaid,
+    balance: totalPaid - totalExp,
+    payments: payments
+  };
+
+  fetch(`${API}/save-entry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(entry)
+  })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        alert("Entry Saved Successfully!");
+        window.location.href = "ledger.html";
+      } else {
+        alert("Error Saving Entry");
+      }
+    })
+    .catch(err => {
+      console.error(err);
+      alert("Server Error — Check Console");
+    });
+}
+
+/* ============================================================
+   INIT PAGE
+============================================================ */
+initForm();
+</script>
+</body>
+</html>

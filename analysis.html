@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Analytics • NSGD.acx</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root {
+  --primary: #003b73;
+  --primary-dark: #002247;
+  --bg: #f4f6fb;
+  --card-bg: #ffffff;
+  --accent: #28a745;
+  --danger: #dc3545;
+  --text-main: #1f2933;
+  --text-muted: #6b7280;
+  --border-soft: #e2e8f0;
+  --shadow-soft: 0 12px 30px rgba(15,23,42,0.08);
+}
+
+* { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+body { margin: 0; background: var(--bg); color: var(--text-main); }
+
+.layout { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: 230px;
+  background: #02172f;
+  color: #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px;
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+}
+
+.sidebar-header { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 16px; }
+.sidebar-logo { width: 38px; height: 38px; border-radius: 9px; background: #ffffff; overflow: hidden; }
+.sidebar-logo img { width: 100%; height: 100%; object-fit: cover; }
+.sidebar-title { font-weight: 700; font-size: 17px; }
+
+.nav-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #9ca3af; padding: 8px 10px; }
+
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 8px; margin: 2px 0;
+  text-decoration: none; font-size: 14px; color: #e5e7eb;
+  transition: background .15s, transform .1s;
+}
+.nav-item:hover { background: rgba(148,163,184,0.18); transform: translateX(2px); }
+.nav-item.active { background: linear-gradient(135deg,#2563eb,#0f172a); }
+
+.main { margin-left: 230px; flex: 1; display: flex; flex-direction: column; }
+.topbar {
+  height: 60px; background: white; border-bottom: 1px solid var(--border-soft);
+  display: flex; align-items: center; padding: 0 22px; font-size: 18px; font-weight: 600;
+}
+.content { padding: 22px 26px 40px; }
+
+/* Cards */
+.cards-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px,1fr));
+  gap: 16px; margin-bottom: 22px;
+}
+.card {
+  background: var(--card-bg); border-radius: 14px;
+  padding: 14px 16px; box-shadow: var(--shadow-soft);
+  border: 1px solid rgba(226,232,240,0.7);
+}
+.card-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+.card-value { font-size: 20px; font-weight: 700; margin-top: 6px; }
+
+/* Charts Grid */
+.analytics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.chart-card {
+  background: var(--card-bg); border-radius: 14px; padding: 16px;
+  box-shadow: var(--shadow-soft); border: 1px solid rgba(226,232,240,0.7);
+}
+.chart-title { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+
+.summary-card {
+  background: var(--card-bg); border-radius: 14px;
+  padding: 18px; margin-top: 24px;
+  box-shadow: var(--shadow-soft); border: 1px solid rgba(226,232,240,0.7);
+}
+.summary-table { width: 100%; border-collapse: collapse; }
+.summary-table th {
+  font-size: 11px; text-transform: uppercase;
+  color: var(--text-muted); border-bottom: 1px solid var(--border-soft);
+  padding: 8px; background: #f9fafb;
+}
+.summary-table td {
+  padding: 10px 8px; border-bottom: 1px solid var(--border-soft); font-size: 13px;
+}
+
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><img src="assets/logo.png"></div>
+      <div class="sidebar-title">NSGD.acx</div>
+    </div>
+
+    <div class="nav-label">MAIN</div>
+    <a href="dashboard.html" class="nav-item">🏠 Dashboard</a>
+    <a href="entry.html" class="nav-item">➕ Add Entry</a>
+    <a href="ledger.html" class="nav-item">📒 Ledger</a>
+    <a href="expenses.html" class="nav-item">💰 Personal Expenses</a>
+    <a href="analysis.html" class="nav-item active">📊 Analytics</a>
+
+    <div class="nav-label">ACCOUNT</div>
+    <a href="login.html" class="nav-item">🚪 Logout</a>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">Analytics & Reports</div>
+
+    <div class="content">
+
+      <div class="cards-row">
+        <div class="card"><div class="card-title">Yearly Sales</div><div class="card-value" id="yearlySales">₹0</div></div>
+        <div class="card"><div class="card-title">Yearly Expenses</div><div class="card-value" id="yearlyExpenses">₹0</div></div>
+        <div class="card"><div class="card-title">Net Profit</div><div class="card-value" id="yearProfit">₹0</div></div>
+        <div class="card"><div class="card-title">This Month Sales</div><div class="card-value" id="monthSales">₹0</div></div>
+      </div>
+
+      <div class="analytics-grid">
+        <div class="chart-card"><div class="chart-title">Yearly Sales (Jan–Dec)</div><canvas id="chartYearlySales"></canvas></div>
+        <div class="chart-card"><div class="chart-title">Yearly Expenses (Jan–Dec)</div><canvas id="chartYearlyExpenses"></canvas></div>
+        <div class="chart-card"><div class="chart-title">Last 14 Days Trend</div><canvas id="chartDailyTrend"></canvas></div>
+        <div class="chart-card"><div class="chart-title">Monthly Sales (This Month)</div><canvas id="chartMonthlySales"></canvas></div>
+      </div>
+
+      <div class="summary-card">
+        <div class="chart-title">Quick Summary (Last 30 Days)</div>
+        <table class="summary-table">
+          <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Avg Daily Sale</td><td id="avgDaily">₹0</td></tr>
+            <tr><td>Avg Daily Expense</td><td id="avgDailyExp">₹0</td></tr>
+            <tr><td>Net Profit</td><td id="profit30">₹0</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+
+const API = "https://ledger-backend-rl64.onrender.com";
+
+/* ---------------- Helpers ---------------- */
+
+function parseFlexibleDate(str){
+  if(!str) return null;
+  if(str.includes("/")){
+    const [d,m,y] = str.split("/");
+    return new Date(Number(y), Number(m)-1, Number(d));
+  }
+  return new Date(str);
+}
+
+function getEntryPaidTotal(e){
+  if(Array.isArray(e.payments))
+    return e.payments.reduce((s,p)=> s + Number(p.paid||0), 0);
+  return Number(e.paid || 0);
+}
+
+function getEntryAmount(e){
+  return Number(e.amount || 0);
+}
+
+async function fetchData(){
+  const [a,b] = await Promise.all([
+    fetch(`${API}/get-entries`),
+    fetch(`${API}/expenses`)
+  ]);
+  return { ledger: await a.json(), expenses: await b.json() };
+}
+
+let chartYearlySales, chartYearlyExpenses, chartMonthlySales, chartDailyTrend;
+function formatINR(v){ return "₹" + Number(v).toLocaleString("en-IN"); }
+
+/* ---------------- MAIN ANALYTICS ENGINE ---------------- */
+
+function buildCharts(ledger, expenses){
+  const now = new Date();
+  const Y = now.getFullYear();
+  const M = now.getMonth();
+
+  /* ---- YEARLY SALES ---- */
+  const monthlySales = Array(12).fill(0);
+  let totalSalesYear = 0;
+
+  ledger.forEach(e=>{
+    const d = parseFlexibleDate(e.date);
+    if(d && d.getFullYear() === Y){
+      const amt = getEntryPaidTotal(e);
+      monthlySales[d.getMonth()] += amt;
+      totalSalesYear += amt;
+    }
+  });
+
+  /* ---- YEARLY EXPENSES ---- */
+  const monthlyExpenses = Array(12).fill(0);
+  let totalExpYear = 0;
+
+  expenses.forEach(e=>{
+    const d = parseFlexibleDate(e.date);
+    if(d && d.getFullYear() === Y){
+      const amt = Number(e.amount || 0);
+      monthlyExpenses[d.getMonth()] += amt;
+      totalExpYear += amt;
+    }
+  });
+
+  document.getElementById("yearlySales").innerText = formatINR(totalSalesYear);
+  document.getElementById("yearlyExpenses").innerText = formatINR(totalExpYear);
+  document.getElementById("yearProfit").innerText = formatINR(totalSalesYear - totalExpYear);
+
+  /* ---- THIS MONTH DAILY SALES ---- */
+  const daysInMonth = new Date(Y, M+1, 0).getDate();
+  const dailySales = Array(daysInMonth).fill(0);
+  const dailyExpense = Array(daysInMonth).fill(0);
+
+  ledger.forEach(e=>{
+    const d = parseFlexibleDate(e.date);
+    if(d && d.getFullYear() === Y && d.getMonth() === M){
+      dailySales[d.getDate()-1] += getEntryPaidTotal(e);
+    }
+  });
+
+  expenses.forEach(e=>{
+    const d = parseFlexibleDate(e.date);
+    if(d && d.getFullYear() === Y && d.getMonth() === M){
+      dailyExpense[d.getDate()-1] += Number(e.amount || 0);
+    }
+  });
+
+  const thisMonthTotalSales = dailySales.reduce((a,b)=>a+b,0);
+  document.getElementById("monthSales").innerText = formatINR(thisMonthTotalSales);
+
+  /* ---- LAST 14 DAYS ---- */
+  const labels14 = [];
+  const sales14 = [];
+  const exp14 = [];
+  const map14 = {};
+
+  for(let i=13; i>=0; i--){
+    let d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = d.toLocaleDateString("en-GB");
+    labels14.push(key);
+    map14[key] = labels14.length - 1;
+    sales14.push(0);
+    exp14.push(0);
+  }
+
+  ledger.forEach(e=>{
+    const d = parseFlexibleDate(e.date);
+    if(!d) return;
+    const key = d.toLocaleDateString("en-GB");
+    if(map14[key] != null) sales14[map14[key]] += getEntryPaidTotal(e);
+  });
+
+  expenses.forEach(e=>{
+    const d = parseFlexibleDate(e.date);
+    if(!d) return;
+    const key = d.toLocaleDateString("en-GB");
+    if(map14[key] != null) exp14[map14[key]] += Number(e.amount || 0);
+  });
+
+  /* ---- LAST 30 DAYS SUMMARY ---- */
+  const labels30 = [], map30 = {};
+  const sales30 = Array(30).fill(0);
+  const exp30 = Array(30).fill(0);
+
+  for(let i=29; i>=0; i--){
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = d.toLocaleDateString("en-GB");
+    labels30.push(key);
+    map30[key] = labels30.length - 1;
+  }
+
+  ledger.forEach(e=>{
+    const d = parseFlexibleDate(e.date);
+    if(!d) return;
+    const key = d.toLocaleDateString("en-GB");
+    if(map30[key] != null) sales30[map30[key]] += getEntryPaidTotal(e);
+  });
+
+  expenses.forEach(e=>{
+    const d = parseFlexibleDate(e.date);
+    if(!d) return;
+    const key = d.toLocaleDateString("en-GB");
+    if(map30[key] != null) exp30[map30[key]] += Number(e.amount || 0);
+  });
+
+  const avgDailySales = Math.round(sales30.reduce((a,b)=>a+b,0) / 30);
+  const avgDailyExp = Math.round(exp30.reduce((a,b)=>a+b,0) / 30);
+
+  document.getElementById("avgDaily").innerText = formatINR(avgDailySales);
+  document.getElementById("avgDailyExp").innerText = formatINR(avgDailyExp);
+  document.getElementById("profit30").innerText = formatINR(avgDailySales - avgDailyExp);
+
+  /* ---------------- CHARTS: CLEAN NEW VERSION ---------------- */
+
+  if(chartYearlySales) chartYearlySales.destroy();
+  chartYearlySales = new Chart(document.getElementById("chartYearlySales"),{
+    type:"bar",
+    data:{ labels:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], datasets:[
+      { data: monthlySales } ] },
+    options:{ scales:{y:{beginAtZero:true}} }
+  });
+
+  if(chartYearlyExpenses) chartYearlyExpenses.destroy();
+  chartYearlyExpenses = new Chart(document.getElementById("chartYearlyExpenses"),{
+    type:"bar",
+    data:{ labels:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], datasets:[
+      { data: monthlyExpenses } ] },
+    options:{ scales:{y:{beginAtZero:true}} }
+  });
+
+  if(chartDailyTrend) chartDailyTrend.destroy();
+  chartDailyTrend = new Chart(document.getElementById("chartDailyTrend"),{
+    type:"line",
+    data:{ labels: labels14,
+      datasets:[
+        { label:"Income", data: sales14, fill:true, tension:0.3 },
+        { label:"Expenses", data: exp14, fill:true, tension:0.3 }
+      ]
+    },
+    options:{ scales:{y:{beginAtZero:true}} }
+  });
+
+  if(chartMonthlySales) chartMonthlySales.destroy();
+  chartMonthlySales = new Chart(document.getElementById("chartMonthlySales"),{
+    type:"line",
+    data:{ labels: Array.from({length:daysInMonth},(_,i)=>String(i+1).padStart(2,"0")),
+      datasets:[
+        { label:"Sales", data: dailySales, fill:true, tension:0.3 },
+        { label:"Expenses", data: dailyExpense, fill:true, tension:0.3 }
+      ]
+    },
+    options:{ scales:{y:{beginAtZero:true}} }
+  });
+}
+
+/* ---------------- INIT ---------------- */
+
+(async function init(){
+  const { ledger, expenses } = await fetchData();
+  buildCharts(ledger, expenses);
+})();
+</script>
+</body>
+</html>

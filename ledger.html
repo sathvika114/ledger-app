@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Ledger — NSGD.acx</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --bg:#f6f8fb;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --primary:#0f4ea6;
+      --soft-border:#e6eef8;
+      --radius:10px;
+      --shadow: 0 10px 30px rgba(12,20,40,0.06);
+    }
+    *{box-sizing:border-box;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;}
+    body{margin:0;background:var(--bg);color:#071126}
+    .wrap{max-width:1150px;margin:28px auto;padding:18px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+    header.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+    .brand {display:flex;align-items:center;gap:12px}
+    .brand img{width:56px;height:56px;object-fit:contain;border-radius:8px}
+    .title {font-size:20px;font-weight:700;color:var(--primary)}
+    .subtitle{font-size:13px;color:var(--muted)}
+    .actions {display:flex;gap:8px;align-items:center}
+    .btn{padding:8px 12px;border-radius:8px;border:0;cursor:pointer;font-weight:600}
+    .btn.primary{background:linear-gradient(90deg,#2563eb,#0f4ea6);color:#fff}
+    .btn.ghost{background:#f5f7fb;border:1px solid var(--soft-border);color:#071126}
+    .search-wrap{margin-top:10px;display:flex;gap:12px;align-items:center}
+    .search{padding:8px 12px;border-radius:999px;border:1px solid var(--soft-border);background:#fbfdff;min-width:320px}
+    .search input{border:0;outline:0;background:transparent;width:100%;font-size:14px}
+    table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
+    thead th{padding:10px;text-align:left;font-size:12px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--soft-border)}
+    tbody td{padding:10px;border-bottom:1px solid #f3f6fb;vertical-align:middle}
+    tbody tr:nth-child(even) td{background:#fbfdff}
+    .right {text-align:right}
+    .small-pill{display:inline-block;padding:6px 8px;border-radius:8px;background:#f7fbff;border:1px solid var(--soft-border);font-size:13px}
+    .actions-cell button{margin-left:6px}
+    .modal-bg {display:none;position:fixed;inset:0;background:rgba(6,10,18,0.45);align-items:center;justify-content:center;z-index:9999}
+    .modal {width:560px;max-width:96%;background:var(--card);padding:16px;border-radius:12px;box-shadow:0 20px 50px rgba(12,20,40,0.18)}
+    .modal h3{margin:0 0 6px 0;color:var(--primary)}
+    .modal .sub{color:var(--muted);font-size:13px;margin-bottom:8px}
+    .hist-list{max-height:300px;overflow:auto;margin-top:8px;border-radius:8px;border:1px solid var(--soft-border)}
+    .hist-row{display:flex;gap:8px;padding:10px;border-bottom:1px solid #f3f6fb;align-items:center}
+    .hist-row div{flex:1; font-size:14px}
+    .hist-row .meta{width:100px}
+    .hist-row .meta.right{text-align:right}
+    .form-inline{display:flex;gap:8px;margin-top:10px;align-items:center}
+    .form-inline input, .form-inline select{padding:8px;border-radius:8px;border:1px solid var(--soft-border);width:100%}
+    .note{color:#6b7280;font-size:13px;margin-top:8px}
+    @media (max-width:720px){
+      .search{min-width:120px}
+      .brand img{width:44px;height:44px}
+      .wrap{margin:12px}
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <img src="/assets/logo.png" alt="NSGD Logo" onerror="this.style.display='none'">
+      <div>
+        <div class="title">NSGD.acx — Ledger</div>
+        <div class="subtitle">View, edit and manage customer payment histories</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn ghost" onclick="window.location.href='dashboard.html'">← Dashboard</button>
+      <button class="btn primary" onclick="window.location.href='entry.html'">➕ Add Entry</button>
+      <button class="btn ghost" onclick="exportExcel()">📤 Export Excel</button>
+    </div>
+  </header>
+
+  <div class="search-wrap">
+    <div class="search"><input id="searchBox" placeholder="Search by UID / customer / agent / date..." oninput="searchTable()"></div>
+    <div class="small-pill" id="countBadge">0 entries</div>
+  </div>
+
+  <table id="ledgerTable" aria-label="Ledger table">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>UID</th>
+        <th>Customer</th>
+        <th>Contact</th>
+        <th>Agent</th>
+        <th class="right">Amount</th>
+        <th class="right">Paid</th>
+        <th class="right">Due</th>
+        <th class="right">Expense</th>
+        <th class="right">Profit</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<!-- HISTORY / EDIT modal -->
+<div id="modalBg" class="modal-bg">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3 id="modalTitle">Payment History</h3>
+    <div id="modalSub" class="sub"></div>
+
+    <div class="hist-list" id="histList"></div>
+
+    <div id="editArea" style="display:none">
+      <label style="font-size:13px;color:var(--muted)">Edit selected payment</label>
+      <div class="form-inline">
+        <input id="editDate" placeholder="DD/MM/YYYY">
+        <input id="editPaid" type="number" placeholder="Paid">
+        <input id="editExp" type="number" placeholder="Expense">
+        <select id="editMode">
+          <option>Cash</option><option>PhonePe</option><option>GooglePay</option><option>Cheque</option><option>Bank Transfer</option><option>Card Transaction</option><option>Other</option>
+        </select>
+        <button class="btn primary" onclick="saveEdited()">Save</button>
+        <button class="btn ghost" onclick="cancelEdit()">Cancel</button>
+      </div>
+      <div class="note">If date is left empty, today's date will be used.</div>
+    </div>
+
+    <hr style="margin:12px 0;border:0;border-top:1px solid var(--soft-border)">
+
+    <div>
+      <label style="font-size:13px;color:var(--muted)">Add new payment</label>
+      <div class="form-inline">
+        <input id="newDate" placeholder="DD/MM/YYYY">
+        <input id="newPaid" type="number" placeholder="Paid">
+        <input id="newExp" type="number" placeholder="Expense">
+        <select id="newMode">
+          <option>Cash</option><option>PhonePe</option><option>GooglePay</option><option>Cheque</option><option>Bank Transfer</option><option>Card Transaction</option><option>Other</option>
+        </select>
+        <button class="btn primary" onclick="addPayment()">Add</button>
+      </div>
+    </div>
+
+    <div style="text-align:right;margin-top:12px">
+      <button class="btn ghost" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+const API = "https://ledger-backend-rl64.onrender.com";
+
+// Global
+let ledgerData = [];
+let activeUid = null;
+let editingIndex = null;
+
+// Today’s date
+function todayStr(){
+  const n = new Date();
+  return String(n.getDate()).padStart(2,'0') + '/' +
+         String(n.getMonth()+1).padStart(2,'0') + '/' +
+         n.getFullYear();
+}
+
+/* ---------------------- LOAD LEDGER ---------------------- */
+function loadLedger(){
+  fetch(`${API}/get-entries`)
+    .then(r => r.json())
+    .then(data => {
+      ledgerData = (data || []).map(e => normalizeEntry(e));
+      renderTable();
+    })
+    .catch(err => {
+      console.error("Load error:", err);
+      ledgerData = [];
+      renderTable();
+    });
+}
+
+/* ---------------------- NORMALIZE ENTRY ---------------------- */
+function normalizeEntry(e){
+  const payments = Array.isArray(e.payments) ? e.payments : [];
+
+  const totalPaid = payments.reduce((s,p)=>s+(Number(p.paid)||0),0);
+  const totalExp  = payments.reduce((s,p)=>s+(Number(p.expenditure)||0),0);
+
+  return {
+    date: e.date || todayStr(),
+    uniqueID: e.uniqueID,
+    name: e.name || "",
+    contact: e.contact || "",
+    agent: e.agent || "",
+    amount: Number(e.amount || 0),
+    payments: payments,
+    paid: totalPaid,
+    expenditure: totalExp,
+    due: Number(e.amount || 0) - totalPaid,
+    balance: totalPaid - totalExp
+  };
+}
+
+/* ---------------------- RENDER ---------------------- */
+function renderTable(){
+  const tbody = document.querySelector('#ledgerTable tbody');
+  tbody.innerHTML = '';
+
+  ledgerData.forEach(e =>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${e.date}</td>
+      <td>${e.uniqueID}</td>
+      <td>${e.name}</td>
+      <td>${e.contact}</td>
+      <td>${e.agent}</td>
+      <td class="right">₹${e.amount}</td>
+      <td class="right">₹${e.paid}</td>
+      <td class="right">₹${e.due}</td>
+      <td class="right">₹${e.expenditure}</td>
+      <td class="right">₹${e.balance}</td>
+
+      <td class="actions-cell">
+        <button class="btn ghost" onclick="openHistory('${e.uniqueID}')">📑</button>
+        <button class="btn ghost" onclick="editEntry('${e.uniqueID}')">✏️</button>
+        <button class="btn ghost" onclick="openProfile('${e.uniqueID}')">👤</button>
+        <button class="btn ghost" style="background:#fff0f0;border:1px solid #fbd0d0;color:#c53030"
+          onclick="deleteEntry('${e.uniqueID}')">❌</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById("countBadge").innerText =
+    ledgerData.length + (ledgerData.length === 1 ? " entry" : " entries");
+}
+
+/* ---------------------- SEARCH ---------------------- */
+function searchTable(){
+  const q = document.getElementById('searchBox').value.toLowerCase();
+
+  document.querySelectorAll("#ledgerTable tbody tr").forEach(row=>{
+    row.style.display = row.textContent.toLowerCase().includes(q) ? "" : "none";
+  });
+}
+
+/* ---------------------- ACTION BUTTONS ---------------------- */
+function editEntry(uid){
+  window.location.href = `entry.html?uid=${uid}`;
+}
+
+function openProfile(uid){
+  window.location.href = `customer.html?uid=${uid}`;
+}
+
+function deleteEntry(uid){
+  if(!confirm("Delete complete entry?")) return;
+
+  fetch(`${API}/delete-entry/${uid}`, { method:"DELETE" })
+    .then(r=>r.json())
+    .then(res => {
+      if(res.success){
+        alert("Entry deleted");
+        loadLedger();
+      }
+    })
+    .catch(err => alert("Delete failed"));
+}
+
+/* ---------------------- HISTORY ---------------------- */
+function openHistory(uid){
+  activeUid = uid;
+
+  const entry = ledgerData.find(x => x.uniqueID === uid);
+  if(!entry) return;
+
+  document.getElementById("modalTitle").innerText = "Payment History — " + uid;
+  document.getElementById("modalSub").innerText =
+    `Customer: ${entry.name} • Contact: ${entry.contact} • Agent: ${entry.agent}`;
+
+  renderHistoryList(entry);
+
+  document.getElementById("modalBg").style.display = "flex";
+}
+
+function closeModal(){
+  document.getElementById("modalBg").style.display = "none";
+}
+
+/* ---------------------- LIST HISTORY ---------------------- */
+function renderHistoryList(entry){
+  const list = document.getElementById("histList");
+  list.innerHTML = "";
+
+  entry.payments.forEach((p, i)=>{
+    const div = document.createElement("div");
+    div.className = "hist-row";
+    div.innerHTML = `
+      <div class="meta">${p.date}</div>
+      <div class="meta right">₹${p.paid}</div>
+      <div class="meta right">₹${p.expenditure}</div>
+      <div class="meta right">${p.mode}</div>
+
+      <div class="meta right">
+        <button class="btn ghost" onclick="startEdit(${i})">✏️</button>
+        <button class="btn ghost" style="background:#ffe3e3;border:1px solid #f5bcbc;color:#c53030"
+          onclick="deletePayment(${i})">❌</button>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+/* ---------------------- EDIT PAYMENT ---------------------- */
+function startEdit(index){
+  editingIndex = index;
+
+  document.getElementById("editArea").style.display = "block";
+
+  const entry = ledgerData.find(x => x.uniqueID === activeUid);
+  const p = entry.payments[index];
+
+  document.getElementById("editDate").value = p.date;
+  document.getElementById("editPaid").value = p.paid;
+  document.getElementById("editExp").value = p.expenditure;
+  document.getElementById("editMode").value = p.mode;
+}
+
+function cancelEdit(){
+  editingIndex = null;
+  document.getElementById("editArea").style.display = "none";
+}
+
+function saveEdited(){
+  const entry = ledgerData.find(x => x.uniqueID === activeUid);
+
+  entry.payments[editingIndex] = {
+    date: document.getElementById("editDate").value || todayStr(),
+    paid: Number(document.getElementById("editPaid").value || 0),
+    expenditure: Number(document.getElementById("editExp").value || 0),
+    mode: document.getElementById("editMode").value
+  };
+
+  updateHistory(entry);
+}
+
+/* ---------------------- DELETE PAYMENT ---------------------- */
+function deletePayment(index){
+  const entry = ledgerData.find(x => x.uniqueID === activeUid);
+  entry.payments.splice(index, 1);
+  updateHistory(entry);
+}
+
+/* ---------------------- ADD PAYMENT ---------------------- */
+function addPayment(){
+  const entry = ledgerData.find(x => x.uniqueID === activeUid);
+
+  const paid = Number(document.getElementById("newPaid").value || 0);
+  const exp  = Number(document.getElementById("newExp").value || 0);
+
+  if(paid === 0 && exp === 0){
+    return alert("Enter paid or expenditure");
+  }
+
+  entry.payments.push({
+    date: document.getElementById("newDate").value || todayStr(),
+    paid: paid,
+    expenditure: exp,
+    mode: document.getElementById("newMode").value
+  });
+
+  updateHistory(entry);
+}
+
+/* ---------------------- UPDATE TO SERVER ---------------------- */
+function updateHistory(entry){
+  fetch(`${API}/update-history`, {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({
+      uniqueID: entry.uniqueID,
+      payments: entry.payments
+    })
+  })
+  .then(r => r.json())
+  .then(res=>{
+    if(res.success){
+      const index = ledgerData.findIndex(x=>x.uniqueID===entry.uniqueID);
+      ledgerData[index] = normalizeEntry(res.entry);
+      renderTable();
+      renderHistoryList(ledgerData[index]);
+      cancelEdit();
+    }
+  });
+}
+
+/* ---------------------- EXPORT EXCEL ---------------------- */
+function exportExcel(){
+  fetch(`${API}/export-excel`)
+    .then(r=>r.blob())
+    .then(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "ledger.xlsx";
+      a.click();
+    });
+}
+
+/* ---------------------- INIT ---------------------- */
+loadLedger();
+
+</script>
+
+</body>
+</html>

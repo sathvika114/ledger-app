@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Customer Profile - NSGD.acx</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --primary:#0f4ea6;
+      --accent:#28a745;
+      --muted:#6b7280;
+      --bg:#f4f6fb;
+      --card:#ffffff;
+      --soft-border:#e6eef8;
+      --radius:12px;
+      --shadow: 0 12px 30px rgba(15,23,42,0.06);
+    }
+    *{box-sizing:border-box;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;}
+    body{margin:0;background:var(--bg);color:#0b1220}
+    .container{max-width:980px;margin:24px auto;padding:18px;}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+    h1{margin:0;font-size:20px;color:var(--primary)}
+    .sub{color:var(--muted);font-size:13px}
+    .card{background:var(--card);padding:14px;border-radius:12px;border:1px solid var(--soft-border);box-shadow:var(--shadow);margin-bottom:12px}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .info-row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+    .label{font-size:12px;color:var(--muted);margin-bottom:6px}
+    .value{font-weight:700;font-size:15px}
+    .btn{padding:8px 12px;border-radius:8px;border:0;cursor:pointer;font-weight:600}
+    .btn-primary{background:var(--primary);color:#fff}
+    .btn-ghost{background:#f6f9ff;border:1px solid var(--soft-border)}
+    .tabs{display:flex;gap:8px;margin-bottom:10px}
+    .tab{padding:8px 12px;border-radius:999px;background:#f4f7fb;border:1px solid var(--soft-border);cursor:pointer;font-weight:600}
+    .tab.active{background:linear-gradient(90deg,#2563eb,#0f4ea6);color:#fff}
+    .files-grid{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+    .file-row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;border:1px solid #eef3fb;background:#fff}
+    .file-thumb{width:56px;height:40px;border-radius:6px;object-fit:cover;border:1px solid #f0f4fb}
+    .file-meta{flex:1}
+    .file-actions{display:flex;gap:6px}
+    .small{padding:6px 8px;border-radius:8px;background:#f6f9ff;border:1px solid var(--soft-border);font-size:13px}
+    .notes{width:100%;min-height:84px;padding:10px;border-radius:8px;border:1px solid var(--soft-border);resize:vertical}
+    .row{display:flex;gap:12px;align-items:center}
+    .modal-bg{display:none;position:fixed;inset:0;background:rgba(6,10,18,0.5);align-items:center;justify-content:center;z-index:9999}
+    .modal{width:820px;max-width:96%;background:#fff;border-radius:10px;padding:12px;border:1px solid #e6eef8;box-shadow:0 20px 40px rgba(12,20,40,0.2)}
+    .modal .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .modal iframe{width:100%;height:520px;border:0;border-radius:6px}
+    @media (max-width:880px){ .grid2{grid-template-columns:1fr} .modal iframe{height:360px} .file-row{flex-direction:column;align-items:flex-start} }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="top">
+    <div>
+      <h1>Customer Profile</h1>
+      <div class="sub">Payments, files & notes — organized per customer</div>
+    </div>
+    <div class="row">
+      <button class="btn btn-ghost" onclick="window.location.href='ledger.html'">← Back</button>
+      <button class="btn btn-primary" id="waShareBtn">Share WhatsApp</button>
+    </div>
+  </div>
+
+  <!-- DETAILS -->
+  <div class="card grid2">
+    <div>
+      <div class="label">Customer Name</div>
+      <div class="value" id="custName">—</div>
+
+      <div style="margin-top:10px;">
+        <div class="label">Customer Contact</div>
+        <div class="value" id="custPhone">—</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="label">Agent Name</div>
+      <div class="value" id="agentName">—</div>
+
+      <div style="margin-top:10px;">
+        <div class="label">Agent Contact</div>
+        <div class="value" id="agentPhone">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FINANCIAL SUMMARY -->
+  <div class="card grid2">
+    <div><div class="label">Total Amount</div><div class="value" id="sumAmount">₹0</div></div>
+    <div><div class="label">Total Paid</div><div class="value" id="sumPaid">₹0</div></div>
+    <div><div class="label">Remaining Due</div><div class="value" id="sumDue">₹0</div></div>
+    <div><div class="label">Total Expense</div><div class="value" id="sumExp">₹0</div></div>
+  </div>
+
+  <!-- PAYMENT HISTORY -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <h3 style="margin:0">Payment History</h3>
+        <div class="sub" style="margin-top:6px">Edit, add or remove payment rows</div>
+      </div>
+    </div>
+
+    <table style="width:100%;margin-top:10px;border-collapse:collapse">
+      <thead>
+        <tr style="text-align:left;color:var(--muted);font-size:13px">
+          <th style="padding:8px">Date</th>
+          <th style="padding:8px">Paid</th>
+          <th style="padding:8px">Expense</th>
+          <th style="padding:8px">Action</th>
+        </tr>
+      </thead>
+      <tbody id="payBody"></tbody>
+    </table>
+
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <input id="newDate" placeholder="DD/MM/YYYY (empty -> today)" style="padding:8px;border-radius:8px;border:1px solid var(--soft-border)">
+      <input id="newPaid" type="number" placeholder="Paid" style="padding:8px;border-radius:8px;border:1px solid var(--soft-border);width:120px">
+      <input id="newExp" type="number" placeholder="Expense" style="padding:8px;border-radius:8px;border:1px solid var(--soft-border);width:120px">
+      <button class="btn btn-primary" onclick="addPayment()">Add Payment</button>
+    </div>
+  </div>
+
+  <!-- DOCUMENTS & NOTES -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div>
+        <h3 style="margin:0">Customer Documents</h3>
+        <div class="sub" style="margin-top:6px">Tabs for categories. Upload images or PDFs, preview and download.</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select id="uploadCategory" style="padding:8px;border-radius:8px;border:1px solid var(--soft-border)">
+          <option value="Aadhar">Aadhar</option>
+          <option value="PAN">PAN</option>
+          <option value="Bills">Bills</option>
+          <option value="Receipts">Receipts</option>
+          <option value="Others">Others</option>
+        </select>
+        <input id="fileInput" type="file" style="display:none" onchange="handleFileSelect(this.files)">
+        <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">Upload File</button>
+      </div>
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+    <div id="filesArea" class="files-grid"></div>
+
+    <div style="margin-top:12px">
+      <div class="label">Notes / Remarks</div>
+      <textarea id="notes" class="notes" placeholder="Add notes about this customer..."></textarea>
+
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button class="btn btn-primary" onclick="saveNotes()">Save Notes</button>
+        <button class="btn btn-ghost" onclick="downloadAll()">Download All Files (zip)</button>
+      </div>
+      <div style="margin-top:8px;color:var(--muted);font-size:13px">
+        Files are saved in your browser (localStorage). For multi-device access we need server upload later.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PREVIEW MODAL -->
+<div id="previewBg" class="modal-bg">
+  <div class="modal" role="dialog">
+    <div class="header">
+      <div id="previewTitle" style="font-weight:700"></div>
+      <div><button class="btn btn-ghost" onclick="closePreview()">Close</button></div>
+    </div>
+    <div id="previewContent"></div>
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const uid = params.get("uid");
+
+let customer = null;
+let activeCategory = "Aadhar";
+const categories = ["Aadhar","PAN","Bills","Receipts","Others"];
+
+function today() {
+  const n = new Date();
+  return `${String(n.getDate()).padStart(2,'0')}/${String(n.getMonth()+1).padStart(2,'0')}/${n.getFullYear()}`;
+}
+
+/* --------------------- LOAD CUSTOMER --------------------- */
+function loadCustomer() {
+  if (!uid) {
+    alert("No UID provided");
+    window.location.href = "ledger.html";
+    return;
+  }
+
+  fetch("/get-entries")
+    .then(r => r.json())
+    .then(data => {
+      customer = data.find(e => e.uniqueID === uid);
+      if (!customer) {
+        alert("Customer not found");
+        window.location.href = "ledger.html";
+        return;
+      }
+      fillBasics();
+      fillPayments();
+      loadFilesFromServer();
+      document.getElementById("notes").value = customer.notes || "";
+    });
+}
+
+/* --------------------- FILLS BASICS --------------------- */
+function fillBasics() {
+  document.getElementById("custName").innerText = customer.name || "-";
+  document.getElementById("custPhone").innerText = customer.contact || "-";
+  document.getElementById("agentName").innerText = customer.agent || "-";
+  document.getElementById("agentPhone").innerText = customer.agentPhone || "-";
+
+  const payments = customer.payments || [];
+  const paid = payments.reduce((s,p)=>s + Number(p.paid||0),0);
+  const exp = payments.reduce((s,p)=>s + Number(p.expenditure||0),0);
+  const amt = Number(customer.amount||0);
+
+  document.getElementById("sumAmount").innerText = "₹"+amt;
+  document.getElementById("sumPaid").innerText = "₹"+paid;
+  document.getElementById("sumDue").innerText = "₹"+(amt-paid);
+  document.getElementById("sumExp").innerText = "₹"+exp;
+}
+
+/* --------------------- PAYMENT TABLE --------------------- */
+function fillPayments() {
+  const tbody = document.getElementById("payBody");
+  tbody.innerHTML = "";
+  const list = customer.payments || [];
+
+  list.forEach((p, i)=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td style="padding:8px">${p.date}</td>
+      <td style="padding:8px">₹${p.paid}</td>
+      <td style="padding:8px">₹${p.expenditure}</td>
+      <td style="padding:8px">
+        <button class="small" onclick="editPayment(${i})">✏️ Edit</button>
+        <button class="small" onclick="deletePayment(${i})">❌ Delete</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+/* --------------------- ADD PAYMENT --------------------- */
+function addPayment() {
+  const d = document.getElementById("newDate").value || today();
+  const paid = Number(document.getElementById("newPaid").value||0);
+  const exp  = Number(document.getElementById("newExp").value||0);
+
+  if (paid===0 && exp===0) return alert("Enter paid or expense");
+
+  const payments = customer.payments || [];
+  payments.push({ date:d, paid, expenditure:exp });
+
+  savePaymentHistory(payments, true);
+}
+
+/* --------------------- EDIT PAYMENT --------------------- */
+function editPayment(i) {
+  const p = customer.payments[i];
+  const d = prompt("Date (DD/MM/YYYY)", p.date);
+  const paid = Number(prompt("Paid:", p.paid));
+  const exp = Number(prompt("Expense:", p.expenditure));
+
+  customer.payments[i] = {
+    date: d || today(),
+    paid: paid,
+    expenditure: exp
+  };
+
+  savePaymentHistory(customer.payments, false);
+}
+
+/* --------------------- DELETE PAYMENT --------------------- */
+function deletePayment(i) {
+  if (!confirm("Delete this payment?")) return;
+
+  customer.payments.splice(i,1);
+  savePaymentHistory(customer.payments, false);
+}
+
+/* --------------------- SAVE PAYMENT HISTORY --------------------- */
+function savePaymentHistory(payments, clearFields) {
+  fetch("/update-history", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({ uniqueID: uid, payments })
+  })
+  .then(r=>r.json())
+  .then(res=>{
+    if (!res.success) return alert("Save failed");
+
+    customer = res.entry;
+    fillBasics();
+    fillPayments();
+
+    if (clearFields) {
+      document.getElementById("newDate").value = "";
+      document.getElementById("newPaid").value = "";
+      document.getElementById("newExp").value = "";
+    }
+  });
+}
+
+/* --------------------- SAVE NOTES --------------------- */
+function saveNotes() {
+  customer.notes = document.getElementById("notes").value || "";
+
+  fetch("/update-customer", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify(customer)
+  })
+  .then(r=>r.json())
+  .then(res=>{
+    if (res.status==="ok") alert("Notes saved");
+    else alert("Failed");
+  });
+}
+
+/* --------------------- WHATSAPP --------------------- */
+document.getElementById("waShareBtn").onclick = ()=>{
+  const amt = customer.amount||0;
+  const paid = customer.payments.reduce((s,p)=>s+Number(p.paid||0),0);
+  const due = amt - paid;
+
+  const msg = `Customer: ${customer.name}
+Contact: ${customer.contact}
+Amount: ₹${amt}
+Paid: ₹${paid}
+Due: ₹${due}`;
+
+  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`);
+};
+
+/* ======================================================
+     FILE SYSTEM — NOW USING SERVER, NOT LOCALSTORAGE
+====================================================== */
+
+/* --------------------- UPLOAD FILE --------------------- */
+function handleFileSelect(files) {
+  if (!files.length) return;
+  const file = files[0];
+
+  const form = new FormData();
+  form.append("file", file);
+  form.append("uid", uid);
+
+  fetch("/upload-file", {
+    method:"POST",
+    body: form
+  })
+  .then(r=>r.json())
+  .then(res=>{
+    if (res.success) {
+      alert("File uploaded");
+      loadFilesFromServer();
+    } else {
+      alert("Upload failed");
+    }
+  });
+
+  document.getElementById("fileInput").value = "";
+}
+
+/* --------------------- LOAD FILES --------------------- */
+function loadFilesFromServer() {
+  fetch(`/list-files/${uid}`)
+    .then(r=>r.json())
+    .then(files=>{
+      renderTabs(files);
+      renderFiles(files);
+    });
+}
+
+/* --------------------- RENDER TABS --------------------- */
+function renderTabs(allFiles) {
+  const tabs = document.getElementById("tabs");
+  tabs.innerHTML = "";
+
+  categories.forEach(cat=>{
+    const count = (allFiles||[]).filter(f=>f.name.startsWith(cat+"_")).length;
+
+    const div = document.createElement("div");
+    div.className = "tab" + (cat===activeCategory ? " active":"");
+    div.innerText = `${cat} (${count})`;
+
+    div.onclick = ()=>{ activeCategory = cat; renderTabs(allFiles); renderFiles(allFiles); };
+    tabs.appendChild(div);
+  });
+}
+
+/* --------------------- RENDER FILE LIST --------------------- */
+function renderFiles(allFiles=[]) {
+  const area = document.getElementById("filesArea");
+  area.innerHTML = "";
+
+  const list = allFiles.filter(f=>f.name.startsWith(activeCategory+"_"));
+
+  if (!list.length) {
+    area.innerHTML = `<div style="color:#777">Nothing uploaded in this category.</div>`;
+    return;
+  }
+
+  list.forEach(f=>{
+    const row = document.createElement("div");
+    row.className = "file-row";
+
+    const thumb = document.createElement("img");
+    thumb.className = "file-thumb";
+    thumb.src = f.url;
+
+    const name = f.name.replace(activeCategory + "_", "");
+
+    const meta = document.createElement("div");
+    meta.className = "file-meta";
+    meta.innerHTML = `
+      <div style="font-weight:700">${name}</div>
+      <div style="color:#6b7280;font-size:13px">Uploaded</div>
+    `;
+
+    const act = document.createElement("div");
+    act.className = "file-actions";
+
+    const prev = document.createElement("button");
+    prev.className = "small";
+    prev.innerText = "Preview";
+    prev.onclick = ()=>openPreview(f.url, name);
+
+    const down = document.createElement("button");
+    down.className = "small";
+    down.innerText = "Download";
+    down.onclick = ()=>window.open(f.url,"_blank");
+
+    const del = document.createElement("button");
+    del.className = "small";
+    del.innerText = "Delete";
+    del.onclick = ()=>deleteFileFromServer(f);
+
+    act.appendChild(prev);
+    act.appendChild(down);
+    act.appendChild(del);
+
+    row.appendChild(thumb);
+    row.appendChild(meta);
+    row.appendChild(act);
+
+    area.appendChild(row);
+  });
+}
+
+/* --------------------- DELETE FILE --------------------- */
+function deleteFileFromServer(f) {
+  if (!confirm("Delete this file?")) return;
+
+  const fileName = f.name;
+  fetch(`/delete-file/${uid}/${fileName}`, { method:"DELETE" })
+    .then(r=>r.json())
+    .then(res=>{
+      if (res.success) loadFilesFromServer();
+      else alert("Delete failed");
+    });
+}
+
+/* --------------------- PREVIEW --------------------- */
+function openPreview(url, name){
+  document.getElementById("previewTitle").innerText = name;
+  const content = document.getElementById("previewContent");
+  content.innerHTML = "";
+
+  if (url.match(/\.(jpg|jpeg|png|webp|gif)$/i)) {
+    const img = document.createElement("img");
+    img.src = url;
+    img.style.maxWidth = "100%";
+    content.appendChild(img);
+  } else {
+    const iframe = document.createElement("iframe");
+    iframe.src = url;
+    content.appendChild(iframe);
+  }
+
+  document.getElementById("previewBg").style.display = "flex";
+}
+
+function closePreview(){
+  document.getElementById("previewBg").style.display="none";
+}
+
+/* --------------------- START --------------------- */
+loadCustomer();
+</script>
+
+</body>
+</html>

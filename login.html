@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NSGD.acx — Login</title>
+<script src="https://unpkg.com/lucide@latest"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+:root {
+  --bg: #f0f4ff;
+  --card: #ffffff;
+  --text: #0b1220;
+  --muted: #6b7280;
+  --primary: #003b73;
+  --primary-dark: #012f55;
+  --radius: 16px;
+  --shadow: 0 20px 60px rgba(0,0,0,0.08);
+}
+
+/* DARK MODE */
+.dark {
+  --bg: #0b1220;
+  --card: #111827;
+  --text: #f3f4f6;
+  --muted: #a0a4ae;
+  --shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  font-family: Inter, Arial, sans-serif;
+  color: var(--text);
+  transition: background .3s, color .3s;
+}
+
+/* SPLIT SCREEN */
+.container {
+  display: flex;
+  height: 100vh;
+}
+
+.left {
+  flex: 1.2;
+  background: linear-gradient(180deg, #003b73, #001a36);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 40px;
+  text-align: center;
+}
+
+.left img {
+  width: 150px;
+  margin-bottom: 20px;
+}
+
+.left h1 {
+  font-size: 28px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.left p {
+  font-size: 15px;
+  opacity: .9;
+  max-width: 300px;
+}
+
+/* LOGIN CARD */
+.right {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px;
+}
+
+.login-box {
+  width: 360px;
+  background: var(--card);
+  padding: 32px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: .3s;
+}
+
+h2 {
+  text-align: center;
+  margin-bottom: 24px;
+  font-weight: 700;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  background: var(--card);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.password-wrapper {
+  position: relative;
+}
+
+.password-wrapper i {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  color: var(--muted);
+}
+
+button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #2563eb, #003b73);
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 10px;
+  transition: .2s;
+}
+
+button:hover {
+  opacity: .9;
+}
+
+/* DARK MODE TOGGLE */
+.toggle {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+  cursor: pointer;
+  font-size: 26px;
+  color: var(--text);
+}
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .left { display: none; }
+  .right { flex: 1; }
+}
+</style>
+</head>
+<body>
+
+<!-- DARK MODE Toggle -->
+<div class="toggle" onclick="toggleDark()">
+  <i data-lucide="moon"></i>
+</div>
+
+<div class="container">
+
+  <!-- LEFT SPLIT -->
+  <div class="left">
+    <img src="assets/logo.png" alt="NSGD Logo" style="width:150px;">
+    <h1>Welcome to NSGD.acx</h1>
+    <p>A secure internal ledger & business management system for NSGD</p>
+  </div>
+
+  <!-- RIGHT SPLIT (Login) -->
+  <div class="right">
+    <div class="login-box">
+      <h2>Login</h2>
+
+      <input type="text" id="username" placeholder="Enter Username">
+
+      <div class="password-wrapper">
+        <input type="password" id="password" placeholder="Enter Password">
+        <i data-lucide="eye" onclick="togglePassword()" id="eyeIcon"></i>
+      </div>
+
+      <button onclick="login()">Login</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Lucide icons activate
+lucide.createIcons();
+
+// Password Toggle
+function togglePassword() {
+  const pass = document.getElementById("password");
+  const icon = document.getElementById("eyeIcon");
+
+  if (pass.type === "password") {
+    pass.type = "text";
+    icon.setAttribute("data-lucide", "eye-off");
+  } else {
+    pass.type = "password";
+    icon.setAttribute("data-lucide", "eye");
+  }
+  lucide.createIcons();
+}
+
+// Login function
+function login() {
+  const u = username.value.trim();
+  const p = password.value.trim();
+
+  if (u === "admin" && p === "1234") {
+    window.location.href = "dashboard.html";
+  } else {
+    alert("Incorrect username or password.");
+  }
+}
+
+// Dark Mode
+function toggleDark() {
+  document.body.classList.toggle("dark");
+  lucide.createIcons();
+}
+</script>
+
+</body>
+</html>

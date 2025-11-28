@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Personal Expenses • NSGD.acx</title>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --primary: #003b73;
+      --bg: #f4f6fb;
+      --card-bg: #ffffff;
+      --accent: #28a745;
+      --danger: #dc2626;
+      --text-main: #1f2933;
+      --text-muted: #6b7280;
+      --border-soft: #e2e8f0;
+      --shadow-soft: 0 12px 30px rgba(15, 23, 42, 0.08);
+      --success: #059669;
+    }
+
+    /* Base */
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
+    html,body { height:100%; margin:0; background:var(--bg); color:var(--text-main); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+    a { color: inherit; text-decoration: none; }
+
+    /* Layout */
+    .layout { display:flex; min-height:100vh; }
+
+    /* Sidebar (same style as dashboard) */
+    .sidebar {
+      width:230px;
+      background:#02172f;
+      color:#e5e7eb;
+      display:flex;
+      flex-direction:column;
+      padding:16px 12px;
+      position:fixed;
+      top:0; left:0; bottom:0;
+      z-index:999;
+    }
+    .sidebar-header { display:flex; align-items:center; gap:10px; padding:8px; margin-bottom:16px; }
+    .sidebar-logo { width:38px; height:38px; border-radius:9px; background:#fff; overflow:hidden; }
+    .sidebar-logo img{ width:100%; height:100%; object-fit:cover; }
+    .sidebar-title { font-weight:700; font-size:17px; white-space:nowrap; }
+    .nav-label { font-size:11px; color:#9ca3af; padding:8px 10px; text-transform:uppercase; letter-spacing:.06em; }
+    .nav-item { display:flex; align-items:center; gap:10px; padding:10px 12px; margin:4px 0; border-radius:8px; color:#e5e7eb; font-size:14px; }
+    .nav-item.active { background:linear-gradient(135deg,#2563eb,#0f172a); }
+    .nav-item:hover { background: rgba(255,255,255,0.06); }
+
+    /* Main */
+    .main { margin-left:230px; flex:1; display:flex; flex-direction:column; min-height:100vh; }
+    .topbar {
+      height:60px; background:#fff; border-bottom:1px solid var(--border-soft);
+      display:flex; align-items:center; justify-content:space-between; padding:0 22px; font-weight:600;
+    }
+    .top-left { display:flex; gap:12px; align-items:center; }
+    .content { padding:20px 26px 40px; }
+
+    /* Cards row (three summary cards) */
+    .cards-row {
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap:16px;
+      margin-bottom:18px;
+    }
+    .card {
+      background:var(--card-bg);
+      border-radius:14px;
+      padding:14px 16px;
+      box-shadow:var(--shadow-soft);
+      border:1px solid rgba(226,232,240,0.7);
+    }
+    .card-title { font-size:12px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; }
+    .card-value { font-size:20px; font-weight:700; margin-top:8px; }
+
+    /* Action bar */
+    .actions {
+      display:flex;
+      gap:12px;
+      align-items:center;
+      margin-bottom:18px;
+      flex-wrap:wrap;
+    }
+    .select, .input, .btn {
+      border-radius:10px;
+      padding:10px 12px;
+      border:1px solid var(--border-soft);
+      background: #fff;
+      font-size:14px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg,#2563eb,#1d4ed8);
+      color:white; border:none; cursor:pointer; font-weight:600;
+      padding:10px 16px; border-radius:10px;
+    }
+    .btn-ghost { background:white; border:1px solid var(--border-soft); cursor:pointer; padding:10px 12px; border-radius:10px; }
+
+    /* Two-column main area */
+    .panel {
+      display:flex;
+      gap:18px;
+      align-items:flex-start;
+      flex-wrap:wrap;
+    }
+
+    .panel-left { flex:3; min-width:300px; }
+    .panel-right { flex:1.2; min-width:260px; }
+
+    /* Form card */
+    .form-card {
+      background:var(--card-bg);
+      border-radius:14px;
+      padding:14px;
+      box-shadow:var(--shadow-soft);
+      border:1px solid rgba(226,232,240,0.7);
+      margin-bottom:18px;
+    }
+    .form-row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+    .form-row .input { width:200px; }
+
+    /* Table card */
+    .table-card {
+      background:var(--card-bg);
+      border-radius:14px;
+      padding:12px;
+      box-shadow:var(--shadow-soft);
+      border:1px solid rgba(226,232,240,0.7);
+      overflow:auto;
+    }
+    .table-title { font-size:15px; font-weight:600; margin-bottom:10px; color:var(--text-main); }
+
+    table {
+      width:100%;
+      border-collapse:collapse;
+      font-size:13px;
+    }
+    thead { background:#f9fafb; }
+    th {
+      padding:10px 8px; text-align:left; font-size:11px; text-transform:uppercase; color:var(--text-muted);
+      letter-spacing:.04em; border-bottom:1px solid var(--border-soft);
+    }
+    td { padding:10px 8px; border-bottom:1px solid var(--border-soft); vertical-align:middle; font-size:14px; }
+    tr:hover td { background:#f8fafc; }
+
+    .amount { text-align:right; font-weight:600; }
+
+    /* Action buttons small */
+    .action-buttons { display:flex; gap:8px; justify-content:center; }
+    .btn-icon { padding:6px 10px; border-radius:8px; border:none; cursor:pointer; color:white; font-size:14px; }
+    .btn-edit { background:var(--success); }
+    .btn-delete { background:var(--danger); }
+
+    /* Chart card */
+    .chart-card {
+      background:var(--card-bg);
+      border-radius:14px;
+      padding:12px;
+      box-shadow:var(--shadow-soft);
+      border:1px solid rgba(226,232,240,0.7);
+    }
+
+    .small-note { font-size:13px; color:var(--text-muted); margin-top:6px; }
+
+    /* Popup */
+    .popup {
+      position:fixed; inset:0; display:none; background:rgba(0,0,0,0.45); align-items:center; justify-content:center; z-index:9999;
+    }
+    .popup-box {
+      background:#fff; padding:18px; border-radius:12px; width:320px; box-shadow:var(--shadow-soft); text-align:center;
+    }
+    .popup-title { font-size:16px; font-weight:700; }
+    .popup-msg { font-size:13px; color:var(--text-muted); margin-top:8px; }
+
+    /* Responsive */
+    @media (max-width:1000px) {
+      .panel { flex-direction:column; }
+      .panel-right { width:100%; }
+      .main { margin-left:72px; } /* small screens may collapse sidebar */
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo"><img src="assets/logo.png" alt="logo"></div>
+        <div class="sidebar-title">NSGD.acx</div>
+      </div>
+
+      <div class="nav-label">Main</div>
+      <a href="dashboard.html" class="nav-item">🏠 Dashboard</a>
+      <a href="entry.html" class="nav-item">➕ Add Entry</a>
+      <a href="ledger.html" class="nav-item">📒 Ledger</a>
+      <a href="expenses.html" class="nav-item active">💰 Personal Expenses</a>
+      <a href="analysis.html" class="nav-item">📊 Analytics</a>
+
+      <div style="flex:1"></div>
+
+      <div class="nav-label">Account</div>
+      <a href="login.html" class="nav-item">🚪 Logout</a>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main">
+      <div class="topbar">
+        <div class="top-left">
+          <div style="font-size:18px;font-weight:700">Personal Expenses</div>
+          <div style="font-size:13px;color:var(--text-muted);margin-left:12px">Manage your monthly spending</div>
+        </div>
+        <div>
+          <button class="btn-ghost" onclick="loadExpenses()">Refresh</button>
+        </div>
+      </div>
+
+      <div class="content">
+
+        <!-- Summary cards -->
+        <div class="cards-row">
+          <div class="card">
+            <div class="card-title">Total Expenses (All time)</div>
+            <div class="card-value" id="totalAll">₹0</div>
+            <div class="small-note">Sum of all records</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">This Month</div>
+            <div class="card-value" id="totalMonth">₹0</div>
+            <div class="small-note">Expenses for selected month</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Today</div>
+            <div class="card-value" id="totalToday">₹0</div>
+            <div class="small-note">Expenses recorded today</div>
+          </div>
+        </div>
+
+        <!-- Actions (filter + export) -->
+        <div class="actions">
+          <select id="monthFilter" class="select" onchange="loadExpenses()">
+            <option value="all">All Months</option>
+            <option value="01">January</option>
+            <option value="02">February</option>
+            <option value="03">March</option>
+            <option value="04">April</option>
+            <option value="05">May</option>
+            <option value="06">June</option>
+            <option value="07">July</option>
+            <option value="08">August</option>
+            <option value="09">September</option>
+            <option value="10">October</option>
+            <option value="11">November</option>
+            <option value="12">December</option>
+          </select>
+
+          <button class="btn-primary" onclick="exportExpenses()">Export Excel</button>
+        </div>
+
+        <!-- Panels -->
+        <div class="panel">
+
+          <!-- LEFT: form + table -->
+          <div class="panel-left">
+            <!-- Add expense form (card) -->
+            <div class="form-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                <div style="font-weight:600">Add / Edit Expense</div>
+                <div style="font-size:12px;color:var(--text-muted)">Fill all fields</div>
+              </div>
+
+              <div class="form-row" style="margin-bottom:10px">
+                <input id="expDate" class="input" type="date" />
+                <input id="expDesc" class="input" type="text" placeholder="Description" />
+                <input id="expAmount" class="input" type="number" placeholder="Amount" />
+                <button class="btn-primary" onclick="saveExpense()">Save</button>
+              </div>
+
+              <div style="font-size:13px;color:var(--text-muted)">Tip: Click ✏️ to edit a row, 🗑️ to delete.</div>
+            </div>
+
+            <!-- Table (card) -->
+            <div class="table-card" style="margin-top:12px">
+              <div class="table-title">Expense Records</div>
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:120px">Date</th>
+                    <th>Description</th>
+                    <th style="width:120px;text-align:right">Amount</th>
+                    <th style="width:110px;text-align:center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="expenseTableBody">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- RIGHT: charts / summary -->
+          <div class="panel-right">
+            <div class="chart-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <div style="font-weight:600">Expense Breakdown</div>
+                <div style="font-size:12px;color:var(--text-muted)">Filtered view</div>
+              </div>
+              <canvas id="expenseChart" height="220"></canvas>
+            </div>
+
+            <div class="chart-card" style="margin-top:14px">
+              <div style="font-weight:600;margin-bottom:8px">Quick Summary</div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div style="display:flex;justify-content:space-between"><div style="color:var(--text-muted)">Records</div><div id="countRecords" style="font-weight:700">0</div></div>
+                <div style="display:flex;justify-content:space-between"><div style="color:var(--text-muted)">Avg per entry</div><div id="avgEntry" style="font-weight:700">₹0</div></div>
+                <div style="display:flex;justify-content:space-between"><div style="color:var(--text-muted)">Largest</div><div id="largest" style="font-weight:700">₹0</div></div>
+              </div>
+            </div>
+          </div>
+        </div> <!-- panel -->
+
+      </div> <!-- content -->
+    </div> <!-- main -->
+  </div> <!-- layout -->
+
+  <!-- Delete confirmation popup -->
+  <div id="confirmPopup" class="popup">
+    <div class="popup-box">
+      <div class="popup-title">Delete expense?</div>
+      <div class="popup-msg">This action cannot be undone.</div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:12px">
+        <button class="popup-btn" onclick="closePopup()" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-soft)">Cancel</button>
+        <button id="confirmDeleteBtn" class="popup-btn" style="padding:8px 12px;border-radius:8px;background:var(--danger);color:#fff;border:none">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+const API = "";   // empty → use same server (Render domain auto)
+
+// Local cache to avoid re-fetching on edit/delete
+let EXPENSES = [];
+let editId = null;
+let chart = null;
+let pendingDelete = null;
+
+function formatINR(n) {
+  return "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+}
+
+function loadExpenses() {
+  fetch(`/expenses`)
+    .then(r => r.json())
+    .then(data => {
+      EXPENSES = data || [];
+
+      const month = document.getElementById("monthFilter").value;
+      const todayStr = new Date().toISOString().slice(0, 10);
+
+      const filtered = EXPENSES.filter(e => {
+        if (month === "all") return true;
+        return e.date && e.date.slice(5, 7) === month;
+      });
+
+      // -------- Summary Calculations --------
+      const totalAll = EXPENSES.reduce((s, e) => s + Number(e.amount || 0), 0);
+
+      let totalMonth = 0;
+      let totalToday = 0;
+      let largest = 0;
+
+      filtered.forEach(e => {
+        const amt = Number(e.amount || 0);
+
+        if (e.date && e.date.slice(0, 7) === todayStr.slice(0, 7))
+          totalMonth += amt;
+
+        if (e.date === todayStr)
+          totalToday += amt;
+
+        if (amt > largest) largest = amt;
+      });
+
+      document.getElementById("totalAll").innerText = formatINR(totalAll);
+      document.getElementById("totalMonth").innerText = formatINR(totalMonth);
+      document.getElementById("totalToday").innerText = formatINR(totalToday);
+
+      // -------- Table Rendering --------
+      renderTable(filtered);
+
+      // -------- Small summary --------
+      const count = filtered.length;
+      const avg = count
+        ? Math.round(filtered.reduce((s, e) => s + Number(e.amount || 0), 0) / count)
+        : 0;
+
+      document.getElementById("countRecords").innerText = count;
+      document.getElementById("avgEntry").innerText = formatINR(avg);
+      document.getElementById("largest").innerText = formatINR(largest);
+
+      renderChart(filtered);
+    })
+    .catch(err => console.error("Failed to load expenses", err));
+}
+
+function renderTable(list) {
+  const tbody = document.getElementById("expenseTableBody");
+  tbody.innerHTML = "";
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4">No expenses found.</td></tr>`;
+    return;
+  }
+
+  list.forEach(e => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${e.date || ""}</td>
+      <td>${e.description || ""}</td>
+      <td class="amount">₹${Number(e.amount || 0)}</td>
+      <td style="text-align:center">
+        <div class="action-buttons">
+          <button class="btn-icon btn-edit" onclick="startEdit('${e._id}')">✏️</button>
+          <button class="btn-icon btn-delete" onclick="askDelete('${e._id}')">🗑️</button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ---------------- ADD / EDIT EXPENSE ----------------
+
+function saveExpense() {
+  const date = document.getElementById("expDate").value;
+  const description = document.getElementById("expDesc").value.trim();
+  const amount = document.getElementById("expAmount").value;
+
+  if (!date || !description || !amount) {
+    alert("All fields are required");
+    return;
+  }
+
+  // EDIT MODE
+  if (editId) {
+    fetch(`/edit-expense/${editId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date, description, amount })
+    }).then(() => {
+      resetForm();
+      loadExpenses();
+    });
+    return;
+  }
+
+  // ADD NEW
+  fetch(`/add-expense`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ date, description, amount })
+  }).then(() => {
+    resetForm();
+    loadExpenses();
+  });
+}
+
+function startEdit(id) {
+  const e = EXPENSES.find(x => x._id === id);
+  if (!e) return alert("Record not found");
+
+  editId = id;
+
+  document.getElementById("expDate").value = e.date || "";
+  document.getElementById("expDesc").value = e.description || "";
+  document.getElementById("expAmount").value = e.amount || "";
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// ---------------- DELETE ----------------
+
+function askDelete(id) {
+  pendingDelete = id;
+  document.getElementById("confirmPopup").style.display = "flex";
+
+  document.getElementById("confirmDeleteBtn").onclick = () => {
+    fetch(`/delete-expense/${pendingDelete}`, {
+      method: "DELETE"
+    }).then(() => {
+      pendingDelete = null;
+      document.getElementById("confirmPopup").style.display = "none";
+      loadExpenses();
+    });
+  };
+}
+
+function closePopup() {
+  pendingDelete = null;
+  document.getElementById("confirmPopup").style.display = "none";
+}
+
+// ---------------- RESET FORM ----------------
+
+function resetForm() {
+  editId = null;
+  document.getElementById("expDate").value = "";
+  document.getElementById("expDesc").value = "";
+  document.getElementById("expAmount").value = "";
+}
+
+// ---------------- CHART ----------------
+
+function renderChart(items) {
+  const grouped = {};
+
+  items.forEach(it => {
+    grouped[it.description || "Other"] =
+      (grouped[it.description || "Other"] || 0) + Number(it.amount || 0);
+  });
+
+  const labels = Object.keys(grouped);
+  const values = Object.values(grouped);
+
+  if (chart) chart.destroy();
+
+  const ctx = document.getElementById("expenseChart").getContext("2d");
+  chart = new Chart(ctx, {
+    type: "pie",
+    data: { labels, datasets: [{ data: values }] },
+    options: { plugins: { legend: { position: "bottom" } } }
+  });
+}
+
+// ---------------- EXPORT ----------------
+
+function exportExpenses() {
+  window.location.href = `/export-expenses`;
+}
+
+loadExpenses();
+</script>
+</body>
+</html>
